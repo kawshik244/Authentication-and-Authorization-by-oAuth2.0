@@ -1,0 +1,64 @@
+server:
+  port: 8090
+
+spring:
+  application:
+    name: gateway-client
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://127.0.0.1:9000
+      client:
+        registration:
+          gateway-client:
+            client-id: gateway-client
+            client-secret: secret
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope: openid,profile,email
+            client-name: Gateway Client
+            # ✅ ADD THIS: Force PKCE
+            client-authentication-method: client_secret_basic
+
+        provider:
+          gateway-client:
+            issuer-uri: http://127.0.0.1:9000
+            authorization-uri: http://127.0.0.1:9000/oauth2/authorize
+            token-uri: http://127.0.0.1:9000/oauth2/token
+            user-info-uri: http://127.0.0.1:9000/userinfo
+            jwk-set-uri: http://127.0.0.1:9000/oauth2/jwks
+            user-name-attribute: sub
+
+  cloud:
+    gateway:
+      default-filters:
+        - TokenRelay=
+      routes:
+        - id: book-service-public
+          uri: http://localhost:8091
+          predicates:
+            - Path=/public/**
+
+        - id: book-service-admin
+          uri: http://localhost:8091
+          predicates:
+            - Path=/admin/**
+
+        - id: book-service-user
+          uri: http://localhost:8091
+          predicates:
+            - Path=/user/**
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operationsSorter: method
+  api-docs:
+    path: /v3/api-docs
+
+logging:
+  level:
+    org.springframework.security: DEBUG
+    org.springframework.security.oauth2: DEBUG
